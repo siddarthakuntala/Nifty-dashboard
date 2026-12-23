@@ -1,0 +1,7 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+requests>=2.31
+pydantic>=2.5
+python-dotenv>=1.0
+pytest>=8.0
+tzdata

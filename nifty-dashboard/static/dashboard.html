@@ -1,0 +1,205 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NIFTY Live Dashboard · CE / PE / Neutral</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4f5f7;--card:#fff;--tx:#14181f;--mut:#667085;--bd:#dfe3ea;--go:#0a7d3b;--wait:#b7791f;--no:#b42318;--inp:#f9fafb;--on:#14181f;--onx:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1216;--card:#1a1f26;--tx:#e8eaed;--mut:#8b95a1;--bd:#2a313b;--go:#17a34a;--wait:#c98a1a;--no:#d13b3b;--inp:#12161b;--on:#e8eaed;--onx:#0f1216}}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding:10px;max-width:640px;margin-inline:auto}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:14px 2px 6px;display:flex;justify-content:space-between}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px}
+.big{font-size:46px;font-weight:800;text-align:center;padding:16px 8px 12px;border-radius:14px;color:#fff;line-height:1.1}
+.big small{display:block;font-size:13px;font-weight:500;opacity:.95;margin-top:6px;line-height:1.3;white-space:pre-wrap}
+.GO{background:var(--go)}.WAIT{background:var(--wait)}.NOGO,.EXIT{background:var(--no)}.NEUTRAL{background:#52606d}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.k{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 10px}.k span{font-size:12px;color:var(--mut)}.k b{display:block;font-size:20px}
+.al{background:var(--no);color:#fff;padding:9px 10px;border-radius:8px;margin:6px 0;font-weight:700}.al.info{background:var(--go)}.al.warn{background:var(--wait)}
+.r{display:flex;justify-content:space-between;gap:8px;padding:7px 2px;border-bottom:1px solid var(--bd);font-size:14px}.r:last-child{border:0}
+.r i{display:block;font-style:normal;color:var(--mut);font-size:12px}.P{color:var(--go)}.F{color:var(--no)}.N{color:var(--mut)}
+.pill{display:inline-block;padding:3px 9px;border-radius:12px;font-size:12px;font-weight:700;color:#fff;background:#52606d}
+.mut{color:var(--mut);font-size:12px}
+.badge{font-size:11px;padding:2px 8px;border-radius:10px;background:var(--bd);color:var(--tx)}
+.disc{font-size:12px;color:var(--mut);text-align:center;margin:14px 0}
+input,select{width:100%;box-sizing:border-box;padding:9px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--inp);color:var(--tx);font-size:15px}
+.ov-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lab{font-size:12px;color:var(--mut);margin:6px 0 3px}
+button.s{padding:9px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:14px}
+details summary{cursor:pointer;color:var(--mut);font-size:13px;padding:4px 0}
+.err{background:#fef0ee;color:#8a1f1f;border:1px solid #f3c7c0;padding:8px;border-radius:8px;font-size:13px;margin:6px 0}
+@media (prefers-color-scheme:dark){.err{background:#2a1515;color:#f3a79e;border-color:#4a2420}}
+</style></head><body>
+
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+  <div>
+    <div style="font-weight:700">NIFTY Live Dashboard</div>
+    <div class="mut" id="meta">connecting...</div>
+  </div>
+  <span class="badge" id="marketBadge">—</span>
+</div>
+
+<div id="errBox"></div>
+<div id="dec" class="big WAIT" style="margin-top:10px">WAIT<small>Starting up...</small></div>
+<div id="al"></div>
+
+<h2>Market read <span class="pill" id="nsum">0/6</span></h2>
+<div class="card">
+  <div class="g">
+    <div class="k"><span>Price</span><b id="vPrice">–</b></div>
+    <div class="k"><span>VWAP</span><b id="vVwap">–</b></div>
+    <div class="k"><span>EMA20</span><b id="vEma">–</b></div>
+    <div class="k"><span>Volume x</span><b id="vVol">–</b></div>
+  </div>
+</div>
+
+<h2>Decision & levels</h2>
+<div class="card" id="planCard"><span class="mut">No plan yet.</span></div>
+
+<h2>Checkpoints</h2>
+<div class="card" id="cp"><span class="mut">—</span></div>
+
+<h2>Daily limits</h2>
+<div class="card"><div class="g">
+  <div class="k"><span>Trades today</span><b id="vTrades">0 / 3</b></div>
+  <div class="k"><span>Loss streak</span><b id="vLoss">0 / 2</b></div>
+</div></div>
+
+<details style="margin-top:10px"><summary>Manual overrides (optional — leave blank to use live data)</summary>
+<div class="card" style="margin-top:6px">
+  <div class="lab">Bias override</div>
+  <select id="ovBias"><option value="">(auto)</option><option value="A">Above both (CE)</option><option value="M">Mixed</option><option value="B">Below both (PE)</option></select>
+  <div class="ov-grid">
+    <div><div class="lab">Trigger</div><input id="ovTrigger" inputmode="decimal" type="number"></div>
+    <div><div class="lab">Pullback extreme</div><input id="ovExt" inputmode="decimal" type="number"></div>
+  </div>
+  <div class="ov-grid">
+    <div><div class="lab">Entry premium</div><input id="ovPE" inputmode="decimal" type="number"></div>
+    <div><div class="lab">Premium now</div><input id="ovPC" inputmode="decimal" type="number"></div>
+  </div>
+  <div class="ov-grid" style="margin-top:6px">
+    <div><div class="lab">Range break confirmed</div><select id="ovRB"><option value="">(auto)</option><option value="1">Yes</option><option value="0">No</option></select></div>
+    <div><div class="lab">Volume: advisory only</div><select id="ovAdv"><option value="">No (required)</option><option value="1">Yes</option></select></div>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:8px">
+    <button class="s" id="btnApply">Apply overrides</button>
+    <button class="s" id="btnClear">Clear overrides</button>
+    <button class="s" id="btnSnd">🔔 Enable sound</button>
+  </div>
+</div>
+</details>
+
+<details style="margin-top:10px"><summary>Save this trade to the CSV log</summary>
+<div class="card" style="margin-top:6px">
+  <div class="ov-grid">
+    <div><div class="lab">Lots</div><input id="tLots" type="number" value="2"></div>
+    <div><div class="lab">Exit reason</div><input id="tReason" placeholder="e.g. target 1 hit / stop hit"></div>
+  </div>
+  <button class="s" id="btnSaveTrade" style="margin-top:8px">Save trade</button>
+  <span class="mut" id="saveMsg"></span>
+</div>
+</details>
+
+<p class="disc">Decision support only — not financial advice. This dashboard is read-only and never places, modifies or cancels any order. You place every order yourself.</p>
+
+<script>
+const $=id=>document.getElementById(id);
+let ac=null, lastDecision='', lastAlertKey='';
+function beep(n){if(!ac)return;for(let i=0;i<n;i++){const o=ac.createOscillator();o.connect(ac.destination);o.frequency.value=880;o.start(ac.currentTime+i*.25);o.stop(ac.currentTime+i*.25+.15)}try{navigator.vibrate&&navigator.vibrate(250)}catch(e){}}
+$('btnSnd').onclick=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();beep(1)};
+
+const fmt=x=>x==null?'–':Number(x).toLocaleString('en-IN',{maximumFractionDigits:2});
+
+async function poll(){
+  let s;
+  try{
+    const r = await fetch('/api/state');
+    s = await r.json();
+  }catch(e){
+    $('meta').textContent = 'connection lost — retrying...';
+    return;
+  }
+  render(s);
+}
+
+function render(s){
+  $('meta').textContent = s.timestamp ? ('updated ' + new Date(s.timestamp).toLocaleTimeString()) : '—';
+  $('marketBadge').textContent = s.market_open ? 'MARKET OPEN' : 'MARKET CLOSED';
+  $('marketBadge').style.background = s.market_open ? 'var(--go)' : 'var(--bd)';
+  $('marketBadge').style.color = s.market_open ? '#fff' : 'var(--tx)';
+
+  const errs = [...(s.errors||[])];
+  if (s.token_status && s.token_status !== 'ok') errs.unshift('Token status: ' + s.token_status);
+  $('errBox').innerHTML = errs.map(e=>'<div class="err">⚠ '+e+'</div>').join('');
+
+  const dec = s.decision || 'WAIT';
+  const el = $('dec');
+  el.className = 'big ' + dec;
+  const label = {NOGO:'NO-GO', EXIT:'EXIT NOW', NEUTRAL:'NEUTRAL'}[dec] || dec;
+  const sideTxt = (s.side && s.side !== 'NONE' && dec !== 'NEUTRAL') ? (' · ' + s.side) : '';
+  el.innerHTML = label + sideTxt + '<small>' + ((s.reasons||[]).join(' ')) + '</small>';
+  window.__lastSide = (s.side && s.side !== 'NONE') ? s.side : 'CE';
+
+  $('al').innerHTML = (s.alerts||[]).map(a=>'<div class="al '+a.kind+'">'+(a.kind==='info'?'✓ ':'⚠ ')+a.text+'</div>').join('');
+
+  $('vPrice').textContent = fmt(s.price);
+  $('vVwap').textContent = fmt(s.vwap);
+  $('vEma').textContent = fmt(s.ema20);
+  $('vVol').textContent = s.volume_ratio!=null ? (s.volume_ratio.toFixed(2)+'x') : '–';
+  $('nsum').textContent = (s.neutral_flag_count ?? 0) + '/6 · ' + (s.neutral_state || '–');
+  $('nsum').style.background = s.neutral_state==='NEUTRAL' ? 'var(--no)' : s.neutral_state==='CAUTION' ? 'var(--wait)' : '#52606d';
+
+  if (s.target1 != null && s.stop != null) {
+    $('planCard').innerHTML = '<div class="g">'
+      + '<div class="k"><span>Entry</span><b>'+fmt(s.entry)+'</b></div>'
+      + '<div class="k"><span>Stop-loss</span><b>'+fmt(s.stop)+'</b></div>'
+      + '<div class="k"><span>Target 1</span><b>'+fmt(s.target1)+'</b></div>'
+      + '<div class="k"><span>Target 2</span><b>'+fmt(s.target2)+'</b></div>'
+      + '</div><div class="mut" style="margin-top:6px">R = '+fmt(s.r)+' pts · trigger '+fmt(s.trigger)+' ('+ (s.trigger_type||'–') +') · NIFTY futures prices, you place the orders.</div>';
+  } else {
+    $('planCard').innerHTML = '<span class="mut">No active setup yet.</span>';
+  }
+
+  $('cp').innerHTML = (s.checkpoints||[]).map(c=>
+    '<div class="r"><span>'+c.name+'<i>'+c.info+(c.required?'':' · optional')+'</i></span>'
+    +'<b class="'+(c.ok?'P':(c.pending||!c.required)?'N':'F')+'">'+(c.ok?'PASS':c.pending?'PENDING':'FAIL')+'</b></div>'
+  ).join('') || '<span class="mut">—</span>';
+
+  $('vTrades').textContent = (s.daily_trade_count ?? 0) + ' / 3';
+  $('vLoss').textContent = (s.daily_loss_streak ?? 0) + ' / 2';
+
+  if (dec === 'GO' && lastDecision !== 'GO') beep(3);
+  const alertKey = (s.alerts||[]).filter(a=>a.kind!=='info').map(a=>a.text).join('|');
+  if (alertKey && alertKey !== lastAlertKey) beep(2);
+  lastAlertKey = alertKey;
+  lastDecision = dec;
+}
+
+$('btnApply').onclick = async () => {
+  const body = {};
+  const bias = $('ovBias').value; if (bias) body.bias = bias;
+  const trig = $('ovTrigger').value; if (trig !== '') body.trigger = parseFloat(trig);
+  const ext = $('ovExt').value; if (ext !== '') body.pullback_extreme = parseFloat(ext);
+  const pe = $('ovPE').value; if (pe !== '') body.entry_premium = parseFloat(pe);
+  const pc = $('ovPC').value; if (pc !== '') body.current_premium = parseFloat(pc);
+  const rb = $('ovRB').value; if (rb !== '') body.range_break = rb === '1';
+  const adv = $('ovAdv').value; if (adv !== '') body.volume_advisory = adv === '1';
+  await fetch('/api/overrides', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  poll();
+};
+$('btnClear').onclick = async () => { await fetch('/api/overrides', {method:'DELETE'}); poll(); };
+
+$('btnSaveTrade').onclick = async () => {
+  const now = new Date();
+  const body = {
+    date: now.toISOString().slice(0,10), time_in: now.toTimeString().slice(0,8),
+    side: window.__lastSide || 'CE', lots: parseInt($('tLots').value||'2'),
+    exit_reason: $('tReason').value || null,
+  };
+  const r = await fetch('/api/trade/save', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  const j = await r.json();
+  $('saveMsg').textContent = j.ok ? ('Saved to ' + j.path) : 'Save failed';
+};
+
+poll();
+setInterval(poll, 5000);
+</script>
+</body></html>
